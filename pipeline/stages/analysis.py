@@ -32,7 +32,7 @@ def run(run_dir: Path, model: Optional[str] = None) -> list:
         except Exception as exc:
             logger.error(
                 "analysis failed for candidate",
-                extra={"name": candidate.name, "error": str(exc)},
+                extra={"candidate_name": candidate.name, "error": str(exc)},
             )
 
     write_json(run_dir / ANALYSES_FILE, dump_models(scored_analyses))

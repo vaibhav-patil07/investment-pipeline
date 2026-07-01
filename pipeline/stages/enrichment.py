@@ -18,7 +18,7 @@ from pipeline.models import (
     GitHubSignal,
     TractionSignal,
 )
-from pipeline.utils import dump_models, load_models, normalize_url, write_json
+from pipeline.utils import dump_models, load_models, sanitize_url, write_json
 
 logger = logging.getLogger(__name__)
 
@@ -29,18 +29,22 @@ GITHUB_URL_PATTERN = re.compile(
 
 
 def _fetch_text(url: str) -> Optional[str]:
+    safe_url = sanitize_url(url)
+    if not safe_url:
+        logger.warning("invalid url skipped", extra={"url": url})
+        return None
     try:
         with httpx.Client(
             timeout=HTTP_TIMEOUT_SECONDS,
             follow_redirects=True,
             headers={"User-Agent": "investment-pipeline/0.1"},
         ) as client:
-            response = client.get(url)
+            response = client.get(safe_url)
             response.raise_for_status()
             content = response.content[:HTTP_MAX_BYTES]
             return content.decode("utf-8", errors="replace")
-    except httpx.HTTPError as exc:
-        logger.warning("fetch failed", extra={"url": url, "error": str(exc)})
+    except (httpx.HTTPError, httpx.InvalidURL, ValueError) as exc:
+        logger.warning("fetch failed", extra={"url": safe_url, "error": str(exc)})
         return None
 
 
@@ -93,14 +97,22 @@ def _fetch_github_signal(url: str) -> Optional[GitHubSignal]:
 
 def _enrich_one(candidate: Candidate) -> EnrichedCandidate:
     base = EnrichedCandidate(**candidate.model_dump())
-    homepage_html = _fetch_text(candidate.website)
+    website = sanitize_url(candidate.website)
+    if not website:
+        logger.warning(
+            "candidate has invalid website",
+            extra={"candidate_name": candidate.name, "website": candidate.website},
+        )
+        return base.model_copy(update={"enrichment_status": "failed"})
+
+    homepage_html = _fetch_text(website)
     if not homepage_html:
         return base.model_copy(update={"enrichment_status": "failed"})
 
     title, description = _extract_meta(homepage_html)
     homepage_text = _extract_visible_text(homepage_html)
 
-    about_url = normalize_url(candidate.website.rstrip("/") + "/about")
+    about_url = f"{website.rstrip('/')}/about"
     about_html = _fetch_text(about_url)
     about_text = _extract_visible_text(about_html) if about_html else None
 

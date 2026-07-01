@@ -9,6 +9,7 @@ from pipeline.config import (
     CRITERIA_PATH,
     LLM_REQUEST_DELAY_SECONDS,
     OPENAI_API_KEY,
+    OPENAI_BASE_URL,
     OPENAI_MODEL,
     PROMPTS_DIR,
 )
@@ -31,7 +32,10 @@ class LLMClient:
             msg = "OPENAI_API_KEY is not set. Copy .env.example to .env and add your key."
             raise ValueError(msg)
         self.model = model or OPENAI_MODEL
-        self.client = OpenAI(api_key=OPENAI_API_KEY)
+        client_kwargs = {"api_key": OPENAI_API_KEY}
+        if OPENAI_BASE_URL:
+            client_kwargs["base_url"] = OPENAI_BASE_URL
+        self.client = OpenAI(**client_kwargs)
 
     def analyze_startup(self, candidate_payload: dict, criteria: str) -> dict:
         system_prompt = load_prompt("analysis_system.txt")

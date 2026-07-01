@@ -39,7 +39,8 @@ MAX_MARKET_SCORE = 20
 MAX_TRACTION_SCORE = 20
 MAX_THESIS_FIT_SCORE = 10
 
-# API keys
+# API keys / LLM client
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
+OPENAI_BASE_URL = os.getenv("OPENAI_BASE_URL", "")
 OPENAI_MODEL = os.getenv("OPENAI_MODEL", "gpt-4o-mini")
 PRODUCT_HUNT_TOKEN = os.getenv("PRODUCT_HUNT_TOKEN", "")

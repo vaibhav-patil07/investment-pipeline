@@ -1,3 +1,4 @@
+import html
 import json
 import logging
 import re
@@ -5,6 +6,7 @@ from pathlib import Path
 from typing import Optional, TypeVar
 from urllib.parse import urlparse
 
+import httpx
 from pydantic import BaseModel
 
 logger = logging.getLogger(__name__)
@@ -42,6 +44,46 @@ def normalize_url(url: str) -> str:
     if not url.startswith(("http://", "https://")):
         url = f"https://{url}"
     return url
+
+
+_URL_IN_TEXT_PATTERN = re.compile(r"https?://[^\s<>\"')]+", re.IGNORECASE)
+_INVALID_HOSTS = {"", "http", "https", "localhost"}
+
+
+def sanitize_url(url: str) -> Optional[str]:
+    """Return a fetchable URL or None if the value is malformed."""
+    if not url or not url.strip():
+        return None
+
+    decoded = html.unescape(url.strip())
+    while True:
+        collapsed = re.sub(r"^(https?://)(?:https?://)+", r"\1", decoded, count=1)
+        if collapsed == decoded:
+            break
+        decoded = collapsed
+
+    candidates = _URL_IN_TEXT_PATTERN.findall(decoded)
+    if not candidates:
+        candidates = [normalize_url(decoded)]
+
+    for candidate in candidates:
+        cleaned = candidate.rstrip(".,;:!?)>]")
+        try:
+            parsed = urlparse(cleaned)
+            httpx.URL(cleaned)
+        except Exception:
+            continue
+
+        if parsed.scheme not in ("http", "https"):
+            continue
+
+        host = parsed.netloc.lower().removeprefix("www.")
+        if not host or host in _INVALID_HOSTS or "." not in host:
+            continue
+
+        return cleaned
+
+    return None
 
 
 def write_json(path: Path, data: object) -> None:

@@ -1,7 +1,7 @@
 import pytest
 
 from pipeline.sources.hackernews import _hit_to_candidate, candidate_from_url
-from pipeline.utils import extract_domain, slugify, topic_to_slug
+from pipeline.utils import extract_domain, sanitize_url, slugify, topic_to_slug
 
 
 def test_slugify_company_name():
@@ -37,3 +37,13 @@ def test_hit_to_candidate_parses_hn_story():
     assert candidate is not None
     assert candidate.website == "https://example.com"
     assert candidate.traction_signals[0].points == 100
+
+
+def test_sanitize_url_rejects_malformed_hn_url():
+    raw = "https://https:&#x2F;&#x2F;github.com&#x2F;facebookresearch&#x2F;faiss&#x2F;issues&#x2F;4739<p>THE"
+    cleaned = sanitize_url(raw)
+    assert cleaned == "https://github.com/facebookresearch/faiss/issues/4739"
+
+
+def test_sanitize_url_rejects_bare_scheme_host():
+    assert sanitize_url("https://http") is None

@@ -6,7 +6,7 @@ from urllib.parse import urlparse
 import httpx
 
 from pipeline.models import Candidate, TractionSignal
-from pipeline.utils import extract_domain, normalize_url
+from pipeline.utils import extract_domain, normalize_url, sanitize_url
 
 logger = logging.getLogger(__name__)
 
@@ -36,21 +36,24 @@ def _is_likely_startup_url(url: str) -> bool:
         "reddit.com",
         "wikipedia.org",
         "arxiv.org",
+        "chromewebstore.google.com",
     }
     return domain not in blocked and not domain.endswith(".github.io")
 
 
 def _extract_website_from_hit(hit: dict) -> Optional[str]:
     url = hit.get("url") or ""
-    if url and _is_likely_startup_url(url):
-        return normalize_url(url)
+    if url:
+        cleaned = sanitize_url(url)
+        if cleaned and _is_likely_startup_url(cleaned):
+            return cleaned
 
     story_text = hit.get("story_text") or hit.get("comment_text") or ""
     for token in story_text.split():
         if token.startswith("http"):
-            cleaned = token.strip("()[]>,.")
-            if _is_likely_startup_url(cleaned):
-                return normalize_url(cleaned)
+            cleaned = sanitize_url(token.strip("()[]>,."))
+            if cleaned and _is_likely_startup_url(cleaned):
+                return cleaned
     return None
 
 
@@ -132,7 +135,9 @@ def search_candidates(query: str, max_results: int = 20) -> list[Candidate]:
 
 
 def candidate_from_url(url: str) -> Candidate:
-    normalized = normalize_url(url)
+    normalized = sanitize_url(url) or sanitize_url(normalize_url(url))
+    if not normalized:
+        normalized = normalize_url(url)
     domain = extract_domain(normalized) or normalized
     name = domain.split(".")[0].title()
     return Candidate(
