@@ -1,0 +1,55 @@
+Analyze this startup candidate against the investment criteria below.
+
+## Investment Criteria
+{criteria}
+
+## Candidate Data (JSON)
+{candidate_json}
+
+Return JSON with this exact structure:
+{{
+  "candidate_name": "string",
+  "website": "string",
+  "one_liner": "string",
+  "founders": ["string"],
+  "team": {{
+    "summary": "string",
+    "bullets": ["string"],
+    "evidence": [{{"claim": "string", "url": "string"}}]
+  }},
+  "product": {{
+    "summary": "string",
+    "bullets": ["string"],
+    "evidence": [{{"claim": "string", "url": "string"}}]
+  }},
+  "market": {{
+    "summary": "string",
+    "bullets": ["string"],
+    "evidence": [{{"claim": "string", "url": "string"}}]
+  }},
+  "risks": ["string"],
+  "thesis_fit_notes": "string",
+  "dimension_scores": {{
+    "team": 0,
+    "product": 0,
+    "market": 0,
+    "traction": 0,
+    "thesis_fit": 0
+  }},
+  "score_rationale": "string",
+  "flags": {{
+    "is_consumer_only": false,
+    "is_crypto": false,
+    "is_hardware": false,
+    "is_services_only": false,
+    "is_api_wrapper": false,
+    "has_missing_traction": false,
+    "has_exceptional_team": false,
+    "has_live_product": false
+  }},
+  "change_my_mind": ["string"],
+  "rationale": ["string"],
+  "source_urls": ["string"]
+}}
+
+Use only URLs present in the candidate data or derivable from website/traction signals.
